@@ -3,13 +3,13 @@
 [![Lean 4](https://img.shields.io/badge/Lean-4.31.0--rc1-blue)](https://lean-lang.org/)
 [![Mathlib](https://img.shields.io/badge/Mathlib-971b902-purple)](https://github.com/leanprover-community/mathlib4)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Proofs](https://img.shields.io/badge/proofs-48%20proved%20%2F%200%20sorry-brightgreen)](Kuramoto)
+[![Proofs](https://img.shields.io/badge/proofs-55%20proved%20%2F%200%20sorry-brightgreen)](Kuramoto)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20468618-blue)](https://doi.org/10.5281/zenodo.20468618)
 [![Companion project](https://img.shields.io/badge/companion-flywheel--universe-d4af37)](https://github.com/velvetmonkey/flywheel-universe)
 [![Coordination kernel demo](https://img.shields.io/badge/demo-coordination_kernel-4a7fd4)](https://velvetmonkey.github.io/flywheel-universe/coordination-kernel.html)
 [![Hebbian Kuramoto demo](https://img.shields.io/badge/demo-hebbian_kuramoto-d4af37)](https://velvetmonkey.github.io/flywheel-universe/hebbian-kuramoto.html)
 
-This Lean 4 / Mathlib library proves finite-N Kuramoto results, from continuous synchronisation to discrete fleet clocks. The source count is 9 theorems in the seven core modules, 14 in `Frontier.lean`, 16 across the two discrete modules, and 9 in `Kuramoto/Detuned.lean` on unequal natural frequencies and local memory. All 48 are proved without `sorry` or `admit`. The approach is geometric on T^N, distinct from the Ott-Antonsen manifold approach in taejun-song/kuramoto-lean.
+This Lean 4 / Mathlib library proves finite-N Kuramoto results, from continuous synchronisation to discrete fleet clocks. The source count is 9 theorems in the seven core modules, 14 in `Frontier.lean`, 16 across the two general discrete modules, 7 in `TwoNodeConvergence.lean`, and 9 in `Kuramoto/Detuned.lean` on unequal natural frequencies and local memory. All 55 are proved without `sorry` or `admit`. The approach is geometric on T^N, distinct from the Ott-Antonsen manifold approach in taejun-song/kuramoto-lean.
 
 This repo is the formal proof spine for the companion project [flywheel-universe](https://github.com/velvetmonkey/flywheel-universe), which studies budgeted Hebbian Kuramoto dynamics for Max-Cut under coupling-resource constraints. Two live browser demos accompany the proofs:
 
@@ -25,7 +25,7 @@ Two machine-checked convergence-to-synchrony theorems, both `sorry`-free with ax
 
 Both theorems are **precisely scoped by their hypotheses, and neither is a general Kuramoto synchronisation claim.** Indefinite coupling, coupling without a uniform floor, or initial data outside an open semicircle fall outside what is proved; the library is silent there, by design.
 
-The full library is **48 theorem statements, all machine-checked `sorry`-free, `admit`-free, with no new axioms**. This is an exact source count on this branch: count only lines beginning `theorem ` in tracked `*.lean` files, excluding paths in `test`/`tests` and `example`/`examples` directories; lemmas and private declarations do not count. From a fresh clone, run:
+The full library is **55 theorem statements, all machine-checked `sorry`-free, `admit`-free, with no new axioms**. This is an exact source count on this branch: count only lines beginning `theorem ` in tracked `*.lean` files, excluding paths in `test`/`tests` and `example`/`examples` directories; lemmas and private declarations do not count. From a fresh clone, run:
 
 ```sh
 git ls-files '*.lean' | awk '!/(^|\/)[Tt]ests?\// && !/(^|\/)[Ee]xamples?\//' | xargs -r grep -h -E '^theorem ' | wc -l
@@ -41,7 +41,7 @@ The convergence theorems above are continuous-time. `Kuramoto/Discrete.lean` pro
 
 **Convergence, not just confinement (`Kuramoto/DiscreteConvergence.lean`).** For `N ≥ 3` and `0 < h`, the skew does not merely stay bounded, it **contracts to zero geometrically**: `discreteFlow_tendsto_zero` proves `diameter → 0` (the fleet reaches a common phase, coordinator-free), and `discreteStep_diam_contract` gives the per-step factor. The method rewrites one nonlinear step as a state-dependent **stochastic averaging** `θ(k+1) = P(θ)·θ` and applies the **Dobrushin ergodicity coefficient** — this dissolves the two barriers the continuous proof left open (the changing extremal pair, handled by bounding all pairs at once; and any Barbalat-style summability, unneeded because the contraction factor is a positive *constant*). The factor `1 − (N−2)·h·K·w_min·sinc(D₀)` is *proven* to lie in `(0,1)`, not assumed.
 
-**Honest scope.** Geometric convergence is `N ≥ 3`, `0 < h`. The named edges are not papered over: at `N = 2` (or `h = 0`) the factor is exactly `0`, so the boundary case only *confines* (the two-node update can swap at the step boundary). The confinement result (`discreteFlow_bounded_skew`) holds for all `N ≥ 2` and is exactly what keeps the contraction factor constant across steps.
+**Honest scope.** The general geometric convergence theorem requires `N ≥ 3`, `0 < h`. At `N = 2` its factor is exactly `0`, and the non-strict row-budget bound alone gives confinement. For two unit-coupled nodes, `two_node_flow_tendsto_zero` proves convergence under the stronger bound `hK ≤ 1/2` and an open-half-circle start. The `h = 0` case does not converge from positive skew.
 
 Paired with [crdt-lean](https://github.com/velvetmonkey/crdt-lean)'s Strong Eventual Consistency (replicas agree on *state*, the "what"), this bounded-skew result is the "when" half of a machine-verified, coordination-free fleet clock: the spine of a trustless epoch/TTL clock for distributed systems, and the same shape that underlies swarm coordination in controlled software fleets. Axiom footprint `{propext, Classical.choice, Quot.sound}`, inline `#print axioms` pins, no `native_decide`, no `sorry`.
 
@@ -73,7 +73,7 @@ Adds `Kuramoto/Discrete.lean` and `Kuramoto/DiscreteConvergence.lean`, the discr
 - `discreteStep_diam_le` / `discreteFlow_bounded_skew`: a fixed-step (Euler) update of the weighted vector field keeps the phase skew non-increasing, hence bounded below `π` for all time, coordinator-free, under the step bound `h·K·rowSum ≤ 1`.
 - `fleet_clock_two_nodes_bounded_skew`: runnable `N = 2` witness at the step boundary.
 - `discreteStep_diam_contract` / `discreteFlow_tendsto_zero`: for `N ≥ 3`, `0 < h`, the skew contracts to zero geometrically (`diameter → 0`), via a stochastic-averaging reformulation and the Dobrushin ergodicity coefficient. Contraction factor proven in `(0,1)`.
-- Honest scope: geometric convergence is `N ≥ 3`, `0 < h`; the `N = 2` / `h = 0` boundary only confines (factor `= 0`), named not papered.
+- The general contraction factor applies to `N ≥ 3`. The separate two-node theorem uses a stronger step bound.
 
 ### v3 (2026-07-10)
 
@@ -109,7 +109,7 @@ All proofs were developed using an explicit API verification step: every Mathlib
 
 ## Results
 
-Summary: under the source-count rule above, the seven core modules contain 9 theorem statements; `Kuramoto/Frontier.lean` contains 14; `Kuramoto/Discrete.lean` contains 4; `Kuramoto/DiscreteConvergence.lean` contains 12; and `Kuramoto/Detuned.lean` contains 9. Total coverage is 48 theorem statements, all proved without `sorry` or `admit`, with axiom footprint `{propext, Classical.choice, Quot.sound}`. The frontier includes continuous convergence to synchrony, the discrete modules prove fleet-clock confinement and contraction, and the detuned module proves an equilibrium-level separation between memoryless and local-memory locked states.
+Summary: under the source-count rule above, the seven core modules contain 9 theorem statements; `Kuramoto/Frontier.lean` contains 14; `Kuramoto/Discrete.lean` contains 4; `Kuramoto/DiscreteConvergence.lean` contains 12; `Kuramoto/TwoNodeConvergence.lean` contains 7; and `Kuramoto/Detuned.lean` contains 9. Total coverage is 55 theorem statements, all proved without `sorry` or `admit`, with axiom footprint `{propext, Classical.choice, Quot.sound}`. The frontier includes continuous convergence to synchrony, the discrete modules prove fleet-clock confinement and contraction, and the detuned module proves an equilibrium-level separation between memoryless and local-memory locked states.
 
 - `Kuramoto/OrderParameter.lean`: The Kuramoto order parameter satisfies `‖kuramotoR N θ‖ ≤ 1` for any positive number of oscillators and any phase configuration.
 
@@ -212,6 +212,8 @@ Summary: under the source-count rule above, the seven core modules contain 9 the
 - `Kuramoto/Discrete.lean`: Four theorems establish per-step skew confinement and its all-time fleet-clock consequence, including a two-node witness under the explicit step bound.
 
 - `Kuramoto/DiscreteConvergence.lean`: Twelve theorems establish geometric skew contraction and convergence for `N ≥ 3` with a positive step size.
+
+- `Kuramoto/TwoNodeConvergence.lean`: Seven theorems establish geometric skew contraction and convergence for two unit-coupled nodes when `0 < h`, `0 < K`, `hK ≤ 1/2`, and the initial diameter is below `π`.
 
 - `Kuramoto/Detuned.lean`: Nine theorems compare locked states with unequal natural frequencies. Memoryless locked states obey the off-diagonal row-sum drift floor; a local memory protocol has zero-skew locked states, and every open-half-circle memory locked state has zero skew. The two-node witness and negative control exercise the bound and lockedness hypothesis. These are equilibrium statements, not convergence claims.
 

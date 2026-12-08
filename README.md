@@ -9,7 +9,7 @@
 [![Coordination kernel demo](https://img.shields.io/badge/demo-coordination_kernel-4a7fd4)](https://velvetmonkey.github.io/flywheel-universe/coordination-kernel.html)
 [![Hebbian Kuramoto demo](https://img.shields.io/badge/demo-hebbian_kuramoto-d4af37)](https://velvetmonkey.github.io/flywheel-universe/hebbian-kuramoto.html)
 
-This library formally proves finite-N results about the Kuramoto model of coupled oscillators in Lean 4 / Mathlib. It takes a geometric approach on T^N, distinct from the Ott-Antonsen manifold approach in taejun-song/kuramoto-lean. The seven core modules contain 14 zero-sorry theorems; the frontier module adds 15 further statements, all fully proved, including convergence to synchrony for both all-to-all coupling and, more generally, any symmetric coupling with a uniform positive off-diagonal floor (from open-semicircle initial data); and a discrete fleet-clock module adds 3 more, proving that a fixed-step (Euler) update keeps a fleet's phase skew bounded with no coordinator. The entire library is `sorry`-free.
+This Lean 4 / Mathlib library proves finite-N Kuramoto results, from continuous synchronisation to discrete fleet clocks. The source count is 9 theorems in the seven core modules, 14 in `Frontier.lean`, 16 across the two discrete modules, and 9 in `Kuramoto/Detuned.lean` on unequal natural frequencies and local memory. All 48 are proved without `sorry` or `admit`. The approach is geometric on T^N, distinct from the Ott-Antonsen manifold approach in taejun-song/kuramoto-lean.
 
 This repo is the formal proof spine for the companion project [flywheel-universe](https://github.com/velvetmonkey/flywheel-universe), which studies budgeted Hebbian Kuramoto dynamics for Max-Cut under coupling-resource constraints. Two live browser demos accompany the proofs:
 
@@ -47,11 +47,11 @@ Paired with [crdt-lean](https://github.com/velvetmonkey/crdt-lean)'s Strong Even
 
 ## Unequal drifts and local memory
 
-`Kuramoto/Detuned.lean` adds natural frequencies `ω` to the discrete step without changing the homogeneous model. A locked state advances every phase by `h·Ω`. If `h ≠ 0`, `K > 0`, every weight is nonnegative, and each row sum is at most `R > 0`, `detuned_locked_diameter_ge` proves `diameter θ ≥ (max ω − min ω)/(2KR)`. This is the textbook Kuramoto drift floor for a **memoryless locked state**. A two-node locked witness with frequencies `(-1/2, 1/2)` and phases `(0, π/6)` comes within 5% of the bound.
+`Kuramoto/Detuned.lean` adds natural frequencies `ω` to the discrete step without changing the homogeneous model. A locked state advances every phase by `h·Ω`. If `h ≠ 0`, `K > 0`, every weight is nonnegative, and each off-diagonal row sum is at most `R > 0`, `detuned_locked_diameter_ge` proves `diameter θ ≥ (max ω − min ω)/(2KR)`. This is the textbook Kuramoto drift floor for a **memoryless locked state**. A two-node locked witness with frequencies `(-1/2, 1/2)` and phases `(0, π/6)` has off-diagonal row sum 1, so its diameter `π/6` is within 5% of the certified floor `1/2`.
 
-The local memory protocol stores one drift estimate `νᵢ` per node. It updates `θᵢ` using `ωᵢ − νᵢ + K·cᵢ` and updates `νᵢ` using `−γK·cᵢ`, where `cᵢ = Σⱼ Wᵢⱼ sin(θⱼ − θᵢ)` uses neighbour phases. For any `ω`, `memory_locked_exists` gives a zero-skew locked state with `νᵢ = ωᵢ − Ω`. If `h ≠ 0`, `γ ≠ 0`, `K > 0`, all off-diagonal weights have a positive floor, and `diameter θ < π`, `memory_locked_diameter_zero` proves **every** locked memory state has zero skew. `memory_separation` pairs these statements when `max ω − min ω > 0`.
+The local memory protocol stores one drift estimate `νᵢ` per node. It updates `θᵢ` using `ωᵢ − νᵢ + K·cᵢ` and updates `νᵢ` using `−γK·cᵢ`, where `cᵢ = Σⱼ Wᵢⱼ sin(θⱼ − θᵢ)` uses neighbour phases. For any `ω`, `memory_locked_exists` gives a zero-skew locked state with `νᵢ = ωᵢ − Ω`. If `h ≠ 0`, `γ ≠ 0`, `K > 0`, all off-diagonal weights have a positive floor (a complete graph), and `diameter θ < π`, `memory_locked_diameter_zero` proves **every** locked memory state has zero skew. `memory_separation` pairs these statements when `max ω − min ω > 0`.
 
-This is an **equilibrium-level separation**, not a convergence theorem. The memory protocol has no proved trajectory convergence or robustness guarantee here. The homogeneous convergence result above does not cover unequal natural frequencies.
+This is an **equilibrium-level separation**, not a convergence theorem. The common locked rate `Ω` is not selected by the local update, and zero-skew locked states exist at every rate. The memory protocol has no proved trajectory convergence or robustness guarantee here. The homogeneous convergence result above does not cover unequal natural frequencies.
 
 ## Paper
 
@@ -61,6 +61,10 @@ Latest version (all versions): https://doi.org/10.5281/zenodo.20468618
 This release (v5): https://doi.org/10.5281/zenodo.22096792
 
 ## Changelog
+
+### Unreleased (2026-12-08) — unequal drifts and local memory
+
+Adds `Kuramoto/Detuned.lean` with 9 proved theorems: an off-diagonal row-sum drift floor for locked memoryless states, zero-skew memory equilibria, a two-node witness and a control showing why lockedness matters. These are equilibrium results; convergence of the memory protocol is open. The source count is 48 theorems.
 
 ### Unreleased (2026-07-11) — discrete fleet-clock + convergence
 
@@ -105,7 +109,7 @@ All proofs were developed using an explicit API verification step: every Mathlib
 
 ## Results
 
-Summary: the seven core modules (`OrderParameter`, `GradientFlow`, `Contraction`, `Weighted`, `Hebbian`, `Connections`, and `WitnessGeometry`) contain 14 theorems with zero `sorry`, zero `admit`, and no new axioms. `Kuramoto/Frontier.lean` adds 15 frontier theorems, all fully proved, including two convergence-to-synchrony results: `allToAll_convergence_to_synchrony` (all-to-all, closed 2026-06-09) and the more general `floor_coupling_convergence_to_synchrony` (any symmetric coupling with a uniform positive off-diagonal floor, closed 2026-07-10; all-to-all follows as the `w_min = 1` corollary `allToAll_convergence_to_synchrony'`). That last theorem was closed without waiting for Mathlib's `Flow`/`OmegaLimit` machinery: a Lipschitz-form Barbalat lemma (`barbalat_of_nonneg_lipschitz`), uniform semicircle confinement (`semicircle_preserved`), and a phase-diameter squeeze (`phase_diffs_tend_to_zero`, via the analysis core `diam_tendsto_zero_of_sin_tendsto_zero`) were proved directly, turning algebraic Lyapunov descent into full trajectory convergence. `Kuramoto/Discrete.lean` then adds the discrete-time fleet-clock extension: 3 theorems proving coordinator-free bounded phase skew for a fixed-step (Euler) update (`discreteStep_diam_le`, `discreteFlow_bounded_skew`, and the runnable witness `fleet_clock_two_nodes_bounded_skew`). `Kuramoto/DiscreteConvergence.lean` closes the residual with 2 more (`discreteStep_diam_contract`, `discreteFlow_tendsto_zero`): for `N ≥ 3` the discrete skew contracts to zero geometrically, via a stochastic-averaging reformulation and the Dobrushin ergodicity coefficient. Total coverage is 39 theorem statements under the source-count rule above, all fully proved sorry-free, with axiom footprint `{propext, Classical.choice, Quot.sound}`.
+Summary: under the source-count rule above, the seven core modules contain 9 theorem statements; `Kuramoto/Frontier.lean` contains 14; `Kuramoto/Discrete.lean` contains 4; `Kuramoto/DiscreteConvergence.lean` contains 12; and `Kuramoto/Detuned.lean` contains 9. Total coverage is 48 theorem statements, all proved without `sorry` or `admit`, with axiom footprint `{propext, Classical.choice, Quot.sound}`. The frontier includes continuous convergence to synchrony, the discrete modules prove fleet-clock confinement and contraction, and the detuned module proves an equilibrium-level separation between memoryless and local-memory locked states.
 
 - `Kuramoto/OrderParameter.lean`: The Kuramoto order parameter satisfies `‖kuramotoR N θ‖ ≤ 1` for any positive number of oscillators and any phase configuration.
 

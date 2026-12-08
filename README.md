@@ -3,7 +3,7 @@
 [![Lean 4](https://img.shields.io/badge/Lean-4.31.0--rc1-blue)](https://lean-lang.org/)
 [![Mathlib](https://img.shields.io/badge/Mathlib-971b902-purple)](https://github.com/leanprover-community/mathlib4)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Proofs](https://img.shields.io/badge/proofs-39%20proved%20%2F%200%20sorry-brightgreen)](Kuramoto)
+[![Proofs](https://img.shields.io/badge/proofs-48%20proved%20%2F%200%20sorry-brightgreen)](Kuramoto)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20468618-blue)](https://doi.org/10.5281/zenodo.20468618)
 [![Companion project](https://img.shields.io/badge/companion-flywheel--universe-d4af37)](https://github.com/velvetmonkey/flywheel-universe)
 [![Coordination kernel demo](https://img.shields.io/badge/demo-coordination_kernel-4a7fd4)](https://velvetmonkey.github.io/flywheel-universe/coordination-kernel.html)
@@ -25,7 +25,7 @@ Two machine-checked convergence-to-synchrony theorems, both `sorry`-free with ax
 
 Both theorems are **precisely scoped by their hypotheses, and neither is a general Kuramoto synchronisation claim.** Indefinite coupling, coupling without a uniform floor, or initial data outside an open semicircle fall outside what is proved; the library is silent there, by design.
 
-The full library is **39 theorem statements, all machine-checked `sorry`-free, `admit`-free, with no new axioms**. This is an exact source count on the `master` branch: count only lines beginning `theorem ` in tracked `*.lean` files, excluding paths in `test`/`tests` and `example`/`examples` directories; lemmas and private declarations do not count. From a fresh clone, run:
+The full library is **48 theorem statements, all machine-checked `sorry`-free, `admit`-free, with no new axioms**. This is an exact source count on this branch: count only lines beginning `theorem ` in tracked `*.lean` files, excluding paths in `test`/`tests` and `example`/`examples` directories; lemmas and private declarations do not count. From a fresh clone, run:
 
 ```sh
 git ls-files '*.lean' | awk '!/(^|\/)[Tt]ests?\// && !/(^|\/)[Ee]xamples?\//' | xargs -r grep -h -E '^theorem ' | wc -l
@@ -44,6 +44,14 @@ The convergence theorems above are continuous-time. `Kuramoto/Discrete.lean` pro
 **Honest scope.** Geometric convergence is `N ≥ 3`, `0 < h`. The named edges are not papered over: at `N = 2` (or `h = 0`) the factor is exactly `0`, so the boundary case only *confines* (the two-node update can swap at the step boundary). The confinement result (`discreteFlow_bounded_skew`) holds for all `N ≥ 2` and is exactly what keeps the contraction factor constant across steps.
 
 Paired with [crdt-lean](https://github.com/velvetmonkey/crdt-lean)'s Strong Eventual Consistency (replicas agree on *state*, the "what"), this bounded-skew result is the "when" half of a machine-verified, coordination-free fleet clock: the spine of a trustless epoch/TTL clock for distributed systems, and the same shape that underlies swarm coordination in controlled software fleets. Axiom footprint `{propext, Classical.choice, Quot.sound}`, inline `#print axioms` pins, no `native_decide`, no `sorry`.
+
+## Unequal drifts and local memory
+
+`Kuramoto/Detuned.lean` adds natural frequencies `ω` to the discrete step without changing the homogeneous model. A locked state advances every phase by `h·Ω`. If `h ≠ 0`, `K > 0`, every weight is nonnegative, and each row sum is at most `R > 0`, `detuned_locked_diameter_ge` proves `diameter θ ≥ (max ω − min ω)/(2KR)`. This is the textbook Kuramoto drift floor for a **memoryless locked state**. A two-node locked witness with frequencies `(-1/2, 1/2)` and phases `(0, π/6)` comes within 5% of the bound.
+
+The local memory protocol stores one drift estimate `νᵢ` per node. It updates `θᵢ` using `ωᵢ − νᵢ + K·cᵢ` and updates `νᵢ` using `−γK·cᵢ`, where `cᵢ = Σⱼ Wᵢⱼ sin(θⱼ − θᵢ)` uses neighbour phases. For any `ω`, `memory_locked_exists` gives a zero-skew locked state with `νᵢ = ωᵢ − Ω`. If `h ≠ 0`, `γ ≠ 0`, `K > 0`, all off-diagonal weights have a positive floor, and `diameter θ < π`, `memory_locked_diameter_zero` proves **every** locked memory state has zero skew. `memory_separation` pairs these statements when `max ω − min ω > 0`.
+
+This is an **equilibrium-level separation**, not a convergence theorem. The memory protocol has no proved trajectory convergence or robustness guarantee here. The homogeneous convergence result above does not cover unequal natural frequencies.
 
 ## Paper
 

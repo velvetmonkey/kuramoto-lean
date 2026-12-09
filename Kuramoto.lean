@@ -9,4 +9,5 @@ import Kuramoto.WitnessGeometry
 import Kuramoto.Frontier
 import Kuramoto.Discrete
 import Kuramoto.DiscreteConvergence
+import Kuramoto.TwoNodeConvergence
 import Kuramoto.Detuned

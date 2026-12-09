@@ -34,7 +34,7 @@ jobs:
       - name: Reject axiom declarations
         run: |
           set +e
-          git grep -n -E '^[[:space:]]*((private|protected|noncomputable|unsafe|local|scoped)[[:space:]]+)*axioms?[[:space:]]' -- '*.lean'
+          git grep -n -E '(^|[[:space:]])axiom([[:space:]]|$)' -- '*.lean'
           result=$?
           set -e
           case "$result" in
@@ -48,7 +48,23 @@ jobs:
         run: |
           set -o pipefail
           lake build 2>&1 | tee "$RUNNER_TEMP/lean-build.log"
-          if grep -F 'declaration uses `sorry`' "$RUNNER_TEMP/lean-build.log"; then
+          if grep -E 'declaration uses .sorry.' "$RUNNER_TEMP/lean-build.log"; then
             echo 'Lean reported a declaration using sorry'
             exit 1
           fi
+          printf 'theorem lean_sorry_canary : True := by sorry\n' > "$RUNNER_TEMP/lean-sorry-canary.lean"
+          lake env lean "$RUNNER_TEMP/lean-sorry-canary.lean" > "$RUNNER_TEMP/lean-sorry-canary.log" 2>&1
+          if ! grep -E 'declaration uses .sorry.' "$RUNNER_TEMP/lean-sorry-canary.log"; then
+            echo 'Lean sorry-warning canary did not produce the expected warning'
+            cat "$RUNNER_TEMP/lean-sorry-canary.log"
+            exit 1
+          fi
+      - name: Audit compiled axioms
+        run: |
+          set -o pipefail
+          lake env lean -o .lake/build/lib/lean/Kuramoto.olean Kuramoto.lean
+          {
+            git ls-files -- 'Kuramoto/*.lean' | sed 's@/@.@g; s@\.lean$@@; s@^@import @'
+            cat AuditAxioms.lean
+          } > "$RUNNER_TEMP/audit-all.lean"
+          lake env lean "$RUNNER_TEMP/audit-all.lean"

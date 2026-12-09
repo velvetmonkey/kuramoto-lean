@@ -22,7 +22,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Reject proof placeholders
         run: |
-          if git grep -n -E '^[[:space:]]*(sorry|admit)([[:space:]]|$)' -- 'Kuramoto/*.lean'; then
+          if git grep -n -w -E 'sorry|admit' -- '*.lean'; then
             exit 1
           fi
       - name: Fetch Mathlib cache

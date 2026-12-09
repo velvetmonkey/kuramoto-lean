@@ -82,7 +82,7 @@ Adds the library's most general convergence result and recovers the earlier one 
 - `floor_coupling_convergence_to_synchrony`: convergence to synchrony for any symmetric coupling with a uniform positive off-diagonal floor (`W_ij ≥ w_min > 0`, `i ≠ j`), generalising all-to-all coupling. From open-semicircle initial data, `‖R‖ → 1`.
 - `allToAll_convergence_to_synchrony'`: the all-to-all theorem re-derived as the `w_min = 1` special case of the floor result.
 - Supporting frontier lemmas proved directly: `semicircle_preserved_uniform_floor`, `phase_diffs_tend_to_zero_floor`, `floor_strict_extremal_contraction`, `floorF_min_ge_Ksin`.
-- Frontier module now carries **14** fully-proved statements (was 13). Paper updated (Zenodo v3, `10.5281/zenodo.21300158`).
+- Frontier module now carries **15** fully-proved statements (was 13): 14 public theorems plus one public lemma under the v3 counting rule. The current source-count rule above counts only the 14 `theorem` lines. Paper updated (Zenodo v3, `10.5281/zenodo.21300158`).
 
 ### v2.0.0 (2026-06-09)
 

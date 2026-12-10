@@ -22,10 +22,49 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Reject proof placeholders
         run: |
-          if git grep -n -w -E 'sorry|admit' -- '*.lean'; then
-            exit 1
-          fi
+          set +e
+          git grep -n -w -E 'sorry|admit' -- '*.lean'
+          result=$?
+          set -e
+          case "$result" in
+            0) echo 'Proof placeholder found'; exit 1 ;;
+            1) ;;
+            *) echo "git grep failed (exit $result)"; exit "$result" ;;
+          esac
+      - name: Reject axiom declarations
+        run: |
+          set +e
+          git grep -n -E '(^|[[:space:]])axiom([[:space:]]|$)' -- '*.lean'
+          result=$?
+          set -e
+          case "$result" in
+            0) echo 'Axiom declaration found'; exit 1 ;;
+            1) ;;
+            *) echo "git grep failed (exit $result)"; exit "$result" ;;
+          esac
       - name: Fetch Mathlib cache
         run: lake exe cache get
       - name: Build library and check axiom guards
-        run: lake build
+        run: |
+          set -o pipefail
+          lake build 2>&1 | tee "$RUNNER_TEMP/lean-build.log"
+          if grep -E 'declaration uses .sorry.' "$RUNNER_TEMP/lean-build.log"; then
+            echo 'Lean reported a declaration using sorry'
+            exit 1
+          fi
+          printf 'theorem lean_sorry_canary : True := by sorry\n' > "$RUNNER_TEMP/lean-sorry-canary.lean"
+          lake env lean "$RUNNER_TEMP/lean-sorry-canary.lean" > "$RUNNER_TEMP/lean-sorry-canary.log" 2>&1
+          if ! grep -E 'declaration uses .sorry.' "$RUNNER_TEMP/lean-sorry-canary.log"; then
+            echo 'Lean sorry-warning canary did not produce the expected warning'
+            cat "$RUNNER_TEMP/lean-sorry-canary.log"
+            exit 1
+          fi
+      - name: Audit compiled axioms
+        run: |
+          set -o pipefail
+          lake env lean -o .lake/build/lib/lean/Kuramoto.olean Kuramoto.lean
+          {
+            git ls-files -- 'Kuramoto/*.lean' | sed 's@/@.@g; s@\.lean$@@; s@^@import @'
+            cat AuditAxioms.lean
+          } > "$RUNNER_TEMP/audit-all.lean"
+          lake env lean "$RUNNER_TEMP/audit-all.lean"

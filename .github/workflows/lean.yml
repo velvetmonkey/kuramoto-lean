@@ -23,7 +23,7 @@ jobs:
       - name: Reject proof placeholders
         run: |
           set +e
-          git grep -n -w -E 'sorry|admit' -- '*.lean'
+          git grep -n -w -E 'sorry|admit' -- 'Kuramoto.lean' '*.lean'
           result=$?
           set -e
           case "$result" in

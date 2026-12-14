@@ -63,8 +63,20 @@ jobs:
         run: |
           set -o pipefail
           lake env lean -o .lake/build/lib/lean/Kuramoto.olean Kuramoto.lean
+          git ls-files -- '*.lean' |
+            sed -n '/^Kuramoto\/.*\.lean$/ { s@/@.@g; s@\.lean$@@; s@^@import @; p; }' > "$RUNNER_TEMP/expected-audit-imports"
+          if [ ! -s "$RUNNER_TEMP/expected-audit-imports" ]; then
+            echo 'Axiom audit found no tracked Kuramoto modules'
+            exit 1
+          fi
+          git ls-files -- 'Kuramoto/*.lean' |
+            sed 's@/@.@g; s@\.lean$@@; s@^@import @' > "$RUNNER_TEMP/audit-imports"
+          if ! diff -u "$RUNNER_TEMP/expected-audit-imports" "$RUNNER_TEMP/audit-imports"; then
+            echo 'Axiom audit import list does not cover every tracked Kuramoto module'
+            exit 1
+          fi
           {
-            git ls-files -- 'Kuramoto/*.lean' | sed 's@/@.@g; s@\.lean$@@; s@^@import @'
+            cat "$RUNNER_TEMP/audit-imports"
             cat AuditAxioms.lean
           } > "$RUNNER_TEMP/audit-all.lean"
           lake env lean "$RUNNER_TEMP/audit-all.lean"

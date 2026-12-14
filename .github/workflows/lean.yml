@@ -61,22 +61,35 @@ jobs:
           fi
       - name: Audit compiled axioms
         run: |
-          set -o pipefail
+          set -euo pipefail
           lake env lean -o .lake/build/lib/lean/Kuramoto.olean Kuramoto.lean
-          git ls-files -- '*.lean' |
-            sed -n '/^Kuramoto\/.*\.lean$/ { s@/@.@g; s@\.lean$@@; s@^@import @; p; }' > "$RUNNER_TEMP/expected-audit-imports"
-          if [ ! -s "$RUNNER_TEMP/expected-audit-imports" ]; then
+          find Kuramoto -type f -name '*.lean' -print | LC_ALL=C sort > "$RUNNER_TEMP/expected-audit-paths"
+          if [ ! -s "$RUNNER_TEMP/expected-audit-paths" ]; then
             echo 'Axiom audit found no tracked Kuramoto modules'
             exit 1
           fi
+          while IFS= read -r path; do
+            if ! git ls-files --error-unmatch -- "$path" > /dev/null 2>&1; then
+              echo "Axiom audit found an untracked Kuramoto module: $path"
+              exit 1
+            fi
+            module=${path#Kuramoto/}
+            module=${module%.lean}
+            module=${module//\//.}
+            printf 'import Kuramoto.%s\n' "$module"
+          done < "$RUNNER_TEMP/expected-audit-paths" | LC_ALL=C sort -u > "$RUNNER_TEMP/expected-audit-imports"
           git ls-files -- 'Kuramoto/*.lean' |
             sed 's@/@.@g; s@\.lean$@@; s@^@import @' > "$RUNNER_TEMP/audit-imports"
-          if ! diff -u "$RUNNER_TEMP/expected-audit-imports" "$RUNNER_TEMP/audit-imports"; then
-            echo 'Axiom audit import list does not cover every tracked Kuramoto module'
-            exit 1
-          fi
           {
             cat "$RUNNER_TEMP/audit-imports"
             cat AuditAxioms.lean
           } > "$RUNNER_TEMP/audit-all.lean"
+          sed -n '/^import Kuramoto\.[^[:space:]]*$/p' "$RUNNER_TEMP/audit-all.lean" |
+            LC_ALL=C sort -u > "$RUNNER_TEMP/actual-audit-imports"
+          comm -23 "$RUNNER_TEMP/expected-audit-imports" "$RUNNER_TEMP/actual-audit-imports" > "$RUNNER_TEMP/missing-audit-imports"
+          if [ -s "$RUNNER_TEMP/missing-audit-imports" ]; then
+            echo 'Axiom audit is missing direct imports for these Kuramoto modules:'
+            cat "$RUNNER_TEMP/missing-audit-imports"
+            exit 1
+          fi
           lake env lean "$RUNNER_TEMP/audit-all.lean"
